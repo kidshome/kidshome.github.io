@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>아멘 출석부 · 모임 초대</title>
+<meta name="description" content="링크를 누르면 바로 모임에 참가해요.">
+<meta property="og:title" content="아멘 출석부 · 모임 초대">
+<meta property="og:description" content="링크를 누르면 바로 모임에 참가해요.">
+<meta property="og:type" content="website">
+<style>
+  :root { --primary: #0F52A8; --text: #0B1B2B; --muted: #6B7785; --bg: #F4F6FA; --surface: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; }
+  .card { width: min(100% - 32px, 380px); background: var(--surface); border-radius: 24px; padding: 32px 24px;
+    text-align: center; box-shadow: 0 6px 24px rgba(16, 32, 64, .08); }
+  .logo { width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 16px;
+    background: linear-gradient(135deg, #2E6FBE, #0A3C7E); color: #fff; font-size: 28px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 24px; }
+  a.btn { display: block; height: 52px; line-height: 52px; border-radius: 14px; text-decoration: none;
+    font-weight: 700; font-size: 16px; margin-top: 10px; }
+  .primary { background: var(--primary); color: #fff; }
+  .secondary { background: #EEF2F8; color: var(--primary); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="logo">✓</div>
+  <h1 id="title">모임 초대</h1>
+  <p id="desc">아멘 출석부 앱을 여는 중이에요…</p>
+  <a class="btn primary" id="open" href="#">앱에서 열기</a>
+  <a class="btn secondary" id="store" href="#">앱 설치하기</a>
+</main>
+<script>
+/*
+ * 초대 링크 하나로:
+ *   앱이 있으면 → 앱의 참가 화면으로
+ *   앱이 없으면 → 기기에 맞는 스토어로
+ *
+ * Android는 intent:// 주소 하나에 "없으면 Play 스토어"를 같이 실을 수 있습니다.
+ * iPhone은 설치 여부를 알 수 없어서, 앱 열기를 시도하고 잠시 뒤에도 이 페이지가
+ * 그대로 보이고 있으면(앱이 안 열렸으면) App Store로 보냅니다.
+ */
+(function () {
+  var PACKAGE = 'church.oryun.amenattendance';
+  var PLAY = 'https://play.google.com/store/apps/details?id=' + PACKAGE;
+  // 정식 출시 전에는 열리지 않습니다. 테스트 중에는 TestFlight 링크로 바꿔 둘 수 있습니다.
+  var APP_STORE = 'https://apps.apple.com/kr/app/id6811645513';
+
+  var params = new URLSearchParams(location.search);
+  // /join/?code=XXXX 또는 /join/XXXX (404 페이지에서 넘어온 경우)
+  var code = (params.get('code') || '').trim();
+  var path = 'group/join?code=' + encodeURIComponent(code);
+  var scheme = 'amenattendance://' + path;
+
+  var ua = navigator.userAgent || '';
+  var isAndroid = /Android/i.test(ua);
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  var store = isIOS ? APP_STORE : PLAY;
+  var openUrl = isAndroid
+    ? 'intent://' + path + '#Intent;scheme=amenattendance;package=' + PACKAGE +
+      ';S.browser_fallback_url=' + encodeURIComponent(PLAY) + ';end'
+    : scheme;
+
+  document.getElementById('open').href = openUrl;
+  document.getElementById('store').href = store;
+
+  if (!code) {
+    document.getElementById('title').textContent = '초대 링크가 올바르지 않아요';
+    document.getElementById('desc').textContent = '초대한 리더에게 링크를 다시 받아 주세요.';
+    document.getElementById('open').classList.add('hidden');
+    return;
+  }
+
+  if (!isAndroid && !isIOS) {
+    document.getElementById('desc').textContent = '휴대폰에서 이 링크를 열어 주세요. 앱이 없다면 먼저 설치해 주세요.';
+    document.getElementById('open').classList.add('hidden');
+    return;
+  }
+
+  // 앱이 열리면 이 페이지는 뒤로 숨습니다. 숨었다면 스토어로 보내지 않습니다.
+  var left = false;
+  var markLeft = function () { left = true; };
+  document.addEventListener('visibilitychange', function () { if (document.hidden) markLeft(); });
+  window.addEventListener('pagehide', markLeft);
+  window.addEventListener('blur', markLeft);
+
+  location.href = openUrl;
+
+  // Android는 intent가 알아서 스토어로 보냅니다. iPhone만 직접 판단합니다.
+  if (isIOS) {
+    setTimeout(function () {
+      if (!left && !document.hidden) location.href = APP_STORE;
+    }, 1800);
+  }
+
+  setTimeout(function () {
+    document.getElementById('desc').textContent =
+      '앱이 열리지 않았다면 아래 버튼을 눌러 주세요. 앱이 없다면 먼저 설치한 뒤 이 링크를 다시 눌러 주세요.';
+  }, 2500);
+})();
+</script>
+</body>
+</html>

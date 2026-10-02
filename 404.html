@@ -1,0 +1,7 @@
+<!doctype html>
+<meta charset="utf-8">
+<script>
+  // /join/<코드> 형태로 들어오면 /join/?code=<코드>로 넘깁니다(GitHub Pages는 경로 규칙을 못 정해서).
+  var m = location.pathname.match(/^\/join\/([^/?#]+)/);
+  location.replace(m ? '/join/?code=' + encodeURIComponent(m[1]) : '/');
+</script>
